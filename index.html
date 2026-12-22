@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><title>Slektskrønike</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vollkorn:wght@600&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;align-content:center;justify-items:center;padding:24px;background:#1c3f33;color:#fff;font:18px/1.5 "Source Sans 3",system-ui,sans-serif}
+form{width:100%;max-width:420px}h1{font:600 clamp(36px,8vw,48px)/1.1 Vollkorn,Georgia,serif;margin:0 0 12px}p{margin:0 0 24px}
+label{display:block;font-weight:600;margin-bottom:6px}input[type=text]{width:100%;font:inherit;padding:12px 14px;border:0;border-radius:6px;background:#fff;color:#17211d}
+.h{display:flex;gap:10px;align-items:center;font-weight:400;margin:14px 0 20px}.h input{width:20px;height:20px;margin:0;accent-color:#ff8b66}
+button{font:inherit;font-weight:600;width:100%;padding:12px;border:0;border-radius:6px;background:#ff8b66;color:#17211d;cursor:pointer}button:disabled{opacity:.7}
+:focus-visible{outline:3px solid #ff8b66;outline-offset:3px}#m{min-height:27px;margin:14px 0 0}
+</style></head><body>
+<form id="f"><h1>Slektskrønike</h1><p>Skriv inn passordet du har fått, for å lese.</p>
+<label for="p">Passord</label><input id="p" type="text" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label class="h"><input type="checkbox" id="k" checked>Husk på denne enheten</label>
+<button id="b">Åpne</button><p id="m" role="status"></p></form>
+<script>
+(()=>{const $=i=>document.getElementById(i),K='slekt-nokkel',S=crypto.subtle,mem={get(){try{return localStorage.getItem(K)}catch{return null}},set(v){try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch{}}};
+const data=fetch('innhold.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Uint8Array(b));data.catch(()=>{});
+const b64=u=>btoa(String.fromCharCode(...u)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function open(raw,d){const k=await S.importKey('raw',raw,'AES-GCM',false,['decrypt']);const t=await S.decrypt({name:'AES-GCM',iv:d.subarray(16,28)},k,d.subarray(28));const o=JSON.parse(new TextDecoder().decode(t));const u={};for(const n in o.imgs)u[n]=URL.createObjectURL(new Blob([un(o.imgs[n])],{type:'image/jpeg'}));return o.html.replace(/bilder\/([\w-]+\.jpg)/g,(m,n)=>u[n]||m)}
+function show(h){document.open();document.write(h);document.close();if(location.hash)setTimeout(()=>{const e=document.getElementById(decodeURIComponent(location.hash.slice(1)));e&&e.scrollIntoView()},100)}
+$('f').onsubmit=async e=>{e.preventDefault();const b=$('b'),m=$('m');b.disabled=true;m.textContent='Åpner …';let d;
+try{d=await data}catch{m.textContent='Fikk ikke hentet innholdet. Last siden på nytt.';b.disabled=false;return}
+try{const p=$('p').value.trim().toLowerCase().replace(/[\s\-–—_]+/g,'-');const k=await S.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
+const raw=new Uint8Array(await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:d.subarray(0,16),iterations:1000000},k,256));const h=await open(raw,d);mem.set($('k').checked?b64(raw):'');show(h)}
+catch{m.textContent='Feil passord. Prøv igjen.';b.disabled=false;$('p').select()}};
+const s=mem.get();if(s){$('m').textContent='Åpner …';data.then(d=>open(un(s),d)).then(show).catch(()=>{$('m').textContent=''})}
+})()
+</script></body></html>
